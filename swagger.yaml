@@ -1325,6 +1325,18 @@ components:
           properties:
             productId:
               type: string
+              description: >-
+                PaySight product to charge on. Optional. Overridden when a CRM
+                product route matches the checkout: same Affise affiliate (udf02
+                `affise_affiliate_id`, or `aid`), same Affise offer (udf02
+                `affise_offer_id`) and the country the request sends
+                (`address.country`, else `card.country`) in the route's
+                countries. The route's product is then used here and for
+                `POST /init/3ds`. When omitted and no route matches, the
+                checkout is charged on the default product
+                (`DEFAULT_PRODUCT_ID`), which `POST /init/3ds` also reuses. With
+                no default set either, the request fails with a 400
+                `MissingProductError` before reaching PaySight.
               example: '8401'
             source:
               type: string
@@ -1349,6 +1361,9 @@ components:
               example: false
             mid:
               type: string
+              description: >-
+                Ignored: PaySight picks the merchant account (MID) itself, so a
+                caller cannot target one.
               example: '644'
             udf01:
               type: string
@@ -1357,7 +1372,6 @@ components:
               type: string
               example: '{"aid":"20","cid":"6825ec9a9d785f00014117f8","country":"US","currency":"USD","domain":"dycama.com","email":"dev@paddylabs.ie","gclid":null,"ip":"127.0.0.1","lp":"LP-DYCAMA","mid":"644","pt":"POWER-DYCAMA","pwd":"8CLU3HvlvvW1Y!","src":"DYCAMA-API","srcdomains":"dycama.com","udf01":"standard","unique":"5968T1747315904T5659","session_id":"c077bbc6-f405-43a3-b425-b6cb6141e282","retrynr":0,"publisher":"65f06124-ceb7-4389-8e76-d0dcf941c38e","lpmode":"classic","lpreason":""}'
           required:
-            - productId
             - affiliateId
             - campaignId
             - cascade
@@ -1565,6 +1579,10 @@ components:
       properties:
         productId:
           type: string
+          description: >-
+            Required: the product sent to `POST /init`. Ignored when
+            `POST /init` chose the product, from a CRM product route or the
+            default product: the challenge completes on that product.
           example: '8401'
         threeDSecureTransactionId:
           type: string
