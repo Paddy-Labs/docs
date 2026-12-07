@@ -1340,6 +1340,13 @@ components:
               example: '8401'
             source:
               type: string
+              description: >-
+                Caller of the API. `services` (the services pages,
+                reforge-services) charges on the PaySight product set on the
+                CRM portal of `udf02.lp_domain` (a `www.` alias resolves to its
+                canonical domain) instead of `productId` or a CRM affiliate
+                route. With no `lp_domain`, no portal or no product on it, the
+                checkout falls back to the default product.
               example: reforge
             affiliateId:
               type: number
@@ -1580,9 +1587,11 @@ components:
         productId:
           type: string
           description: >-
-            Required: the product sent to `POST /init`. Ignored when
-            `POST /init` chose the product, from a CRM product route or the
-            default product: the challenge completes on that product.
+            Optional: the product sent to `POST /init`. Ignored when
+            `POST /init` chose the product (a CRM affiliate route, the
+            services portal product or the default product): the challenge
+            completes on that product. With no product saved by `/init` and
+            none sent, the request fails with 400 `MissingProductError`.
           example: '8401'
         threeDSecureTransactionId:
           type: string
@@ -1593,7 +1602,6 @@ components:
           type: string
           example: '2025081915421900008456285310'
       required:
-        - productId
         - threeDSecureTransactionId
         - threeDSecureId
         - partnerSession
