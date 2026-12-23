@@ -17,6 +17,8 @@ tags:
     description: Transaction
   - name: subscription
     description: Subscription
+  - name: sb7
+    description: SB7 PayPal landers
 security:
   - ApiKeyAuth: []
 paths:
@@ -788,6 +790,59 @@ paths:
               schema:
                 '$ref': '#/components/schemas/Error'
 
+  '/sb7/click':
+    post:
+      tags:
+        - sb7
+      operationId: 'registerSb7Click'
+      description: >
+        Called by reforge, server side, right after a successful SB7 getToken
+        on a PayPal lander. Registers the Affise click sent to SB7 as
+        `transaction_id`, so the webhook can save the Affise conversion when
+        SB7 reports the `convert`. Only clicks with an Affise click ID: a
+        journey keyed on a reforge session ID has nothing to attribute. The
+        first registration wins; a repeat (page reload) changes nothing.
+        Rate limited to 1000/min per API key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              '$ref': '#/components/schemas/Sb7ClickBody'
+      responses:
+        '200':
+          description: >
+            `registered`, or `already_registered` when the click was already
+            there (left unchanged).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  outcome:
+                    type: string
+                    enum: [registered, already_registered]
+        '400':
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                '$ref': '#/components/schemas/Error'
+        '403':
+          description: Missing or wrong x-api-key
+          content:
+            application/json:
+              schema:
+                '$ref': '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                '$ref': '#/components/schemas/Error'
+
 components:
   securitySchemes:
     ApiKeyAuth:
@@ -803,6 +858,45 @@ components:
         top of x-api-key, by POST /refund and GET /refund/transactions.
 
   schemas:
+    Sb7ClickBody:
+      type: object
+      required: [account, transactionId, offerId, affiliateId]
+      properties:
+        account:
+          type: string
+          enum:
+            [
+              lovesportsnews,
+              activefithub,
+              sportinrun,
+              sportzonecentral,
+              ideelcoach,
+              reelsportsnews,
+              athlixtrain
+            ]
+          description: The lander's SB7 account (`sb7Account` in reforge).
+        transactionId:
+          type: string
+          description: The Affise click ID, as sent to SB7 on getToken.
+        offerId:
+          oneOf: [{ type: integer }, { type: string, pattern: '^\\d+$' }]
+          description: Affise offer ID (session `affise_offer_id`).
+        affiliateId:
+          oneOf: [{ type: integer }, { type: string, pattern: '^\\d+$' }]
+          description: Affise affiliate ID (session `affise_affiliate_id`).
+        publisherId:
+          type: [string, 'null']
+          description: The lander's `sub1` URL param.
+        country:
+          type: [string, 'null']
+          description: ISO 3166-1 alpha-2 country from the visitor's IP (`cf-ipcountry`).
+      example:
+        account: lovesportsnews
+        transactionId: '6734f1c2a9b8e5001f3d2a10'
+        offerId: '12'
+        affiliateId: '345'
+        publisherId: 'pub-1'
+        country: US
     TrackingEventBody:
       type: object
       description: >
